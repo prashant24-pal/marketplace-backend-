@@ -23,11 +23,9 @@ CREATE TABLE IF NOT EXISTS blinkit_inventory (
     sellable INTEGER, darkstore INTEGER, unsellable INTEGER,
     sold_7 INTEGER, sold_15 INTEGER, sold_30 INTEGER,
     PRIMARY KEY (snapshot_date, item_id, warehouse));
-CREATE TABLE IF NOT EXISTS blinkit_inventory (
+CREATE TABLE IF NOT EXISTS blinkit_inventory_raw (
     snapshot_date TEXT, item_id TEXT, product TEXT, warehouse TEXT,
-    sellable INTEGER, darkstore INTEGER, unsellable INTEGER,
-    sold_7 INTEGER, sold_15 INTEGER, sold_30 INTEGER,
-    PRIMARY KEY (snapshot_date, item_id, warehouse));
+    data TEXT, PRIMARY KEY (snapshot_date, item_id, warehouse));
 """
 
 def prepare():
@@ -68,6 +66,10 @@ def import_inventory(path):
                 (found.group(), r["Item ID"], r["Item Name"], r["Warehouse Facility Name"],
                  *(int(r[c]) for c in ("Total sellable", "Darkstore", "Total unsellable",
                                        "Last 7 days", "Last 15 days", "Last 30 days"))))
+            conn.execute(
+                "INSERT OR REPLACE INTO blinkit_inventory_raw VALUES (?,?,?,?,?)",
+                (found.group(), r["Item ID"], r["Item Name"], r["Warehouse Facility Name"],
+                 r.to_json()))
     conn.close()
     return f"Inventory: {len(df)} rows saved for {found.group()}."
 
